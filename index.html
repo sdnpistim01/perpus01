@@ -133,11 +133,22 @@
       font-size: 13px;
     }
 
+    /* Profil Topbar Interaktif */
     .user {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 10px;
       font-size: 12px;
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .user:hover {
+      background: #f0f7f4;
+      border-color: #d0e2dc;
     }
 
     .avatar {
@@ -148,15 +159,71 @@
       display: grid;
       place-items: center;
       overflow: hidden;
-      border: 1px solid #d0e2dc;
+      border: 2px solid #287b66;
+      flex-shrink: 0;
     }
 
     .avatar img {
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
       background: #fff;
+    }
+
+    .avatar img.is-logo {
+      object-fit: contain;
       padding: 2px;
+    }
+
+    /* Styling Khusus Halaman Profil */
+    .profile-layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .profile-card {
+      background: #fff;
+      border: 1px solid #e6eaee;
+      border-radius: 12px;
+      padding: 24px 18px;
+      text-align: center;
+      height: fit-content;
+    }
+
+    .profile-avatar-lg {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      border: 4px solid #e7f2ee;
+      overflow: hidden;
+      background: #f5f7fb;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+    }
+
+    .profile-avatar-lg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .profile-avatar-lg img.is-logo {
+      object-fit: contain;
+      padding: 8px;
+      background: #fff;
+    }
+
+    .role-badge {
+      display: inline-block;
+      background: #e9f5ef;
+      color: #287b66;
+      font-weight: bold;
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-top: 6px;
     }
 
     .content {
@@ -817,7 +884,8 @@
       .search-hints {
         justify-content: center;
       }
-      .two-col {
+      .two-col,
+      .profile-layout {
         grid-template-columns: 1fr;
       }
     }
@@ -893,7 +961,8 @@
       <nav class="nav">
         <button data-page="members">♙ &nbsp; Data Peminjam</button>
         <button data-page="admins">⚙ &nbsp; Admin & Pengguna</button>
-        <button data-page="settings">☷ &nbsp; Pengaturan</button>
+        <button data-page="profile">👤 &nbsp; Profil Saya</button>
+        <button data-page="settings">☷ &nbsp; Pengaturan Sistem</button>
       </nav>
       <div class="side-note">
         <strong>🌟 Ayo gemar membaca!</strong>“Buku adalah jendela dunia.”
@@ -908,12 +977,13 @@
           <button class="mobile-menu" id="mobileMenu">☰</button>
           <div class="crumb">Perpustakaan / <strong id="crumb">Beranda</strong></div>
         </div>
-        <div class="user">
+        <!-- Area Profil Pojok Kanan Atas (Bisa Diklik ke Halaman Profil) -->
+        <div class="user" id="topUserProfile" onclick="navigate('profile')" title="Klik untuk mengatur profil & foto Anda">
           <div class="avatar" id="topAvatar">
-            <img id="topSchoolLogo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_of_the_Ministry_of_Education_and_Culture_of_the_Republic_of_Indonesia.svg/240px-Logo_of_the_Ministry_of_Education_and_Culture_of_the_Republic_of_Indonesia.svg.png" alt="Logo">
+            <img id="topAdminAvatarImg" class="is-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_of_the_Ministry_of_Education_and_Culture_of_the_Republic_of_Indonesia.svg/240px-Logo_of_the_Ministry_of_Education_and_Culture_of_the_Republic_of_Indonesia.svg.png" alt="Profil Admin">
           </div>
           <div>
-            <b id="topAdminName">Petugas Perpustakaan</b><br>
+            <b id="topAdminName">Petugas Perpustakaan</b> <span style="font-size:10px;color:#287b66;">✎</span><br>
             <span style="color:#7b8790" id="topAdminRole">Admin · SDN Pisangan Timur 01</span>
           </div>
         </div>
@@ -1152,12 +1222,67 @@
           </div>
         </section>
 
-        <!-- Halaman Pengaturan -->
+        <!-- Halaman Profil Admin (Dipisahkan dari Pengaturan Sistem) -->
+        <section class="page" id="page-profile">
+          <div class="heading">
+            <div>
+              <h1>Profil Admin & Petugas 👤</h1>
+              <p>Kelola informasi pribadi, foto profil akun Anda, dan keamanan kata sandi.</p>
+            </div>
+          </div>
+
+          <div class="profile-layout">
+            <!-- Kartu Pratinjau Profil -->
+            <div class="profile-card">
+              <div class="profile-avatar-lg">
+                <img id="profilePreviewImg" class="is-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_of_the_Ministry_of_Education_and_Culture_of_the_Republic_of_Indonesia.svg/240px-Logo_of_the_Ministry_of_Education_and_Culture_of_the_Republic_of_Indonesia.svg.png" alt="Foto Profil">
+              </div>
+              <h3 id="profileDisplayName" style="margin:0 0 4px;font-size:18px;">Petugas Perpustakaan</h3>
+              <div style="color:#7b8790;font-size:12px;" id="profileDisplayUser">@petugas</div>
+              <div class="role-badge" id="profileDisplayRole">Admin</div>
+              <div style="margin-top:18px;padding-top:14px;border-top:1px solid #edf0f2;">
+                <button type="button" class="btn light small" id="removeAvatarBtn" style="width:100%;">Hapus Foto Profil (Gunakan Logo Default)</button>
+              </div>
+            </div>
+
+            <!-- Form Pengaturan Profil -->
+            <div class="panel" style="margin-top:0;">
+              <h3>Edit Informasi Akun & Foto Profil</h3>
+              <div class="field-grid" style="margin-top:15px">
+                <div class="field full">
+                  <label>Nama Lengkap Admin / Petugas</label>
+                  <input id="setAdminName" placeholder="Masukkan nama lengkap">
+                </div>
+                <div class="field">
+                  <label>Username Login</label>
+                  <input id="setAdminUsername" placeholder="Masukkan username">
+                </div>
+                <div class="field">
+                  <label>Password Baru</label>
+                  <input id="setAdminPassword" type="password" placeholder="Kosongkan jika tidak ingin mengubah">
+                </div>
+                <div class="field full">
+                  <label>Unggah Foto Profil (Dari Perangkat)</label>
+                  <input type="file" id="setAdminAvatarFile" accept="image/*" style="padding:7px;font-size:12px;">
+                </div>
+                <div class="field full">
+                  <label>Atau Masukkan URL Link Foto Profil (Opsional)</label>
+                  <input id="setAdminAvatarUrl" placeholder="https://contoh.com/foto-profil.jpg">
+                </div>
+              </div>
+              <div class="modal-actions">
+                <button class="btn" id="saveAccountSettings">Simpan Perubahan Profil</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Halaman Pengaturan Sistem -->
         <section class="page" id="page-settings">
           <div class="heading">
             <div>
               <h1>Pengaturan Sistem ⚙</h1>
-              <p>Ubah logo sekolah, identitas perpustakaan, foto latar beranda, dan akun admin.</p>
+              <p>Ubah logo sekolah, identitas perpustakaan, foto latar beranda, dan klasifikasi buku.</p>
             </div>
           </div>
           <div class="panel" style="margin-bottom:18px;">
@@ -1182,63 +1307,37 @@
             </div>
           </div>
 
-          <div class="two-col">
-            <div class="panel">
-              <h3>Identitas & Logo Sekolah</h3>
-              <div class="field-grid" style="margin-top:15px">
-                <div class="field full">
-                  <label>Nama perpustakaan</label>
-                  <input id="setLibraryName">
-                </div>
-                <div class="field">
-                  <label>Nama sekolah</label>
-                  <input id="setSchoolName">
-                </div>
-                <div class="field">
-                  <label>Lokasi</label>
-                  <input id="setLocation">
-                </div>
-                <div class="field full">
-                  <label>Logo Sekolah (Upload File atau URL Gambar)</label>
-                  <input type="file" id="setSchoolLogoFile" accept="image/*" style="padding:6px;font-size:11px;margin-bottom:5px;">
-                  <input id="setSchoolLogoUrl" placeholder="Atau masukkan URL Link Logo Sekolah (opsional)">
-                </div>
-                <div class="field full">
-                  <label>Foto Latar Belakang Sekolah (Header Beranda)</label>
-                  <input type="file" id="setSchoolImageFile" accept="image/*" style="padding:6px;font-size:11px;margin-bottom:5px;">
-                  <input id="setSchoolImageUrl" placeholder="Atau masukkan URL Link Gambar Latar (opsional)">
-                </div>
+          <div class="panel">
+            <h3>Identitas & Logo Sekolah</h3>
+            <div class="field-grid" style="margin-top:15px">
+              <div class="field full">
+                <label>Nama perpustakaan</label>
+                <input id="setLibraryName">
               </div>
-              <div class="modal-actions">
-                <button class="btn" id="saveLibrarySettings">Simpan Pengaturan</button>
+              <div class="field">
+                <label>Nama sekolah</label>
+                <input id="setSchoolName">
+              </div>
+              <div class="field">
+                <label>Lokasi</label>
+                <input id="setLocation">
+              </div>
+              <div class="field full">
+                <label>Logo Sekolah (Upload File atau URL Gambar)</label>
+                <input type="file" id="setSchoolLogoFile" accept="image/*" style="padding:6px;font-size:11px;margin-bottom:5px;">
+                <input id="setSchoolLogoUrl" placeholder="Atau masukkan URL Link Logo Sekolah (opsional)">
+              </div>
+              <div class="field full">
+                <label>Foto Latar Belakang Sekolah (Header Beranda)</label>
+                <input type="file" id="setSchoolImageFile" accept="image/*" style="padding:6px;font-size:11px;margin-bottom:5px;">
+                <input id="setSchoolImageUrl" placeholder="Atau masukkan URL Link Gambar Latar (opsional)">
               </div>
             </div>
-            <div class="panel">
-              <h3>Akun Saya & Foto Profil</h3>
-              <div class="field-grid" style="margin-top:15px">
-                <div class="field full">
-                  <label>Nama admin</label>
-                  <input id="setAdminName">
-                </div>
-                <div class="field">
-                  <label>Username</label>
-                  <input id="setAdminUsername">
-                </div>
-                <div class="field">
-                  <label>Password baru</label>
-                  <input id="setAdminPassword" type="password" placeholder="Kosongkan jika tidak diubah">
-                </div>
-                <div class="field full">
-                  <label>Foto Profil Saya (Upload File atau URL Gambar)</label>
-                  <input type="file" id="setAdminAvatarFile" accept="image/*" style="padding:6px;font-size:11px;margin-bottom:5px;">
-                  <input id="setAdminAvatarUrl" placeholder="Atau masukkan URL Link Foto Profil (opsional)">
-                </div>
-              </div>
-              <div class="modal-actions">
-                <button class="btn" id="saveAccountSettings">Simpan Akun</button>
-              </div>
+            <div class="modal-actions">
+              <button class="btn" id="saveLibrarySettings">Simpan Pengaturan</button>
             </div>
           </div>
+
           <div class="panel">
             <h3>Data Sistem</h3>
             <p style="font-size:12px;color:#7d888d">Reset akan mengembalikan buku, transaksi, dan akun ke data awal.</p>
@@ -1634,7 +1733,6 @@
       settings: { library: "Perpustakaan", school: "SDN Pisangan Timur 01", location: "Jakarta Timur", schoolImage: "", schoolLogo: DEFAULT_LOGO }
     };
 
-    // Lengkapi metadata default (kode unik, klasifikasi, penerbit, tahun terbit) untuk seluruh 280 buku awal tanpa menghapus satu pun buku
     function enrichBooksData(bookList) {
       const counters = {};
       bookList.forEach(b => {
@@ -1663,11 +1761,14 @@
       const schoolName = (data && data.settings && data.settings.school) ? data.settings.school.replace(/\s*PG /gi, "") : "SDN Pisangan Timur 01";
       const libName = (data && data.settings && data.settings.library) ? data.settings.library : "Perpustakaan";
 
-      ["loginSchoolLogo", "sideSchoolLogo", "topSchoolLogo", "heroSchoolLogo"].forEach(id => {
+      // Hanya update elemen logo sekolah, JANGAN timpa avatar profil admin
+      ["loginSchoolLogo", "sideSchoolLogo", "heroSchoolLogo"].forEach(id => {
         if ($(id)) $(id).src = logo;
       });
       if ($("sideLibTitle")) $("sideLibTitle").textContent = libName;
       if ($("sideSchoolName")) $("sideSchoolName").textContent = schoolName;
+
+      updateUserUI();
     }
 
     function checkPersistentLogin() {
@@ -1687,13 +1788,29 @@
     function updateUserUI() {
       if (!currentAdmin) return;
       const schoolClean = (data?.settings?.school || "SDN Pisangan Timur 01").replace(/\s*PG /gi, "");
-      $("topAdminName").textContent = currentAdmin.name;
-      $("topAdminRole").textContent = (currentAdmin.role || "Admin") + " · " + schoolClean;
+      const schoolLogo = (data?.settings?.schoolLogo || DEFAULT_LOGO);
+      const hasCustomAvatar = Boolean(currentAdmin.avatar && currentAdmin.avatar.trim() !== "");
+      const displayImgSrc = hasCustomAvatar ? currentAdmin.avatar : schoolLogo;
+
+      // Update Topbar Pojok Kanan Atas
+      if ($("topAdminName")) $("topAdminName").textContent = currentAdmin.name;
+      if ($("topAdminRole")) $("topAdminRole").textContent = (currentAdmin.role || "Admin") + " · " + schoolClean;
       
-      const topLogoImg = $("topSchoolLogo");
-      if (topLogoImg) {
-        topLogoImg.src = currentAdmin.avatar || (data?.settings?.schoolLogo || DEFAULT_LOGO);
+      const topAvatarImg = $("topAdminAvatarImg");
+      if (topAvatarImg) {
+        topAvatarImg.src = displayImgSrc;
+        topAvatarImg.classList.toggle("is-logo", !hasCustomAvatar);
       }
+
+      // Update Kartu Pratinjau di Halaman Profil
+      const previewImg = $("profilePreviewImg");
+      if (previewImg) {
+        previewImg.src = displayImgSrc;
+        previewImg.classList.toggle("is-logo", !hasCustomAvatar);
+      }
+      if ($("profileDisplayName")) $("profileDisplayName").textContent = currentAdmin.name;
+      if ($("profileDisplayUser")) $("profileDisplayUser").textContent = "@" + currentAdmin.username;
+      if ($("profileDisplayRole")) $("profileDisplayRole").textContent = currentAdmin.role || "Admin";
     }
 
     function populateClassificationUI() {
@@ -1820,6 +1937,15 @@
           if (!data.loans) data.loans = [];
           if (!data.admins.some(a => a.username === "petugas")) data.admins.push(clone(seed.admins[0]));
           enrichBooksData(data.books);
+
+          // Sinkronkan currentAdmin dengan data terbaru dari Firebase agar foto profil tetap terjaga
+          if (currentAdmin) {
+            const freshAdmin = data.admins.find(a => a.id === currentAdmin.id);
+            if (freshAdmin) {
+              currentAdmin = freshAdmin;
+              localStorage.setItem("perpus_logged_in", JSON.stringify(freshAdmin));
+            }
+          }
         }
         applyBranding();
         const appEl = $("app");
@@ -1855,7 +1981,8 @@
         reports: "Laporan & Export Excel",
         members: "Data Peminjam",
         admins: "Admin & Pengguna",
-        settings: "Pengaturan"
+        profile: "Profil Saya",
+        settings: "Pengaturan Sistem"
       };
       
       $("crumb").textContent = names[page] || page;
@@ -2125,6 +2252,16 @@
       </tr>`).join("");
     }
 
+    function renderProfile() {
+      if (!currentAdmin) return;
+      $("setAdminName").value = currentAdmin.name || "";
+      $("setAdminUsername").value = currentAdmin.username || "";
+      $("setAdminPassword").value = "";
+      $("setAdminAvatarUrl").value = (currentAdmin.avatar && !currentAdmin.avatar.startsWith("data:")) ? currentAdmin.avatar : "";
+      if ($("setAdminAvatarFile")) $("setAdminAvatarFile").value = "";
+      updateUserUI();
+    }
+
     function renderSettings() {
       if (!data) return;
       $("setLibraryName").value = data.settings.library || "";
@@ -2132,13 +2269,7 @@
       $("setLocation").value = data.settings.location || "";
       $("setSchoolLogoUrl").value = (data.settings.schoolLogo && !data.settings.schoolLogo.startsWith('data:')) ? data.settings.schoolLogo : "";
       $("setSchoolImageUrl").value = (data.settings.schoolImage && !data.settings.schoolImage.startsWith('data:')) ? data.settings.schoolImage : "";
-      
-      if (currentAdmin) {
-        $("setAdminName").value = currentAdmin.name;
-        $("setAdminUsername").value = currentAdmin.username;
-        $("setAdminAvatarUrl").value = (currentAdmin.avatar && !currentAdmin.avatar.startsWith('data:')) ? currentAdmin.avatar : "";
-        updateUserUI();
-      }
+      updateUserUI();
     }
 
     function renderAll() {
@@ -2148,6 +2279,7 @@
       renderMembers();
       renderReports();
       renderAdmins();
+      renderProfile();
       renderSettings();
     }
 
@@ -2460,7 +2592,7 @@
     }
 
     function openAdminForm(id = null) {
-      const a = id ? data.admins.find(x => x.id === id) : { name: "", username: "", password: "", role: "Petugas", status: "Aktif" };
+      const a = id ? data.admins.find(x => x.id === id) : { name: "", username: "", password: "", role: "Petugas", status: "Aktif", avatar: "" };
       
       openModal(
         id ? "Ubah Admin" : "Tambah Admin",
@@ -2504,7 +2636,7 @@
           } else {
             data.admins.push({
               id: Math.max(0, ...data.admins.map(x => x.id)) + 1,
-              name, username, password: pass, role: $("fAdminRole").value, status: $("fAdminStatus").value
+              name, username, password: pass, role: $("fAdminRole").value, status: $("fAdminStatus").value, avatar: ""
             });
           }
           
@@ -2570,7 +2702,6 @@
     $("logoutBtn").addEventListener("click", logout);
     $("mobileMenu").addEventListener("click", () => $("sidebar").classList.toggle("open"));
 
-    // Pencarian Beranda langsung ke Katalog
     $("homeSearchBtn").addEventListener("click", () => {
       $("catalogSearch").value = $("homeSearch").value;
       navigate("catalog");
@@ -2657,14 +2788,92 @@
       }
     });
 
+    // Live Preview Foto Profil Saat Memilih File atau Mengetik URL
+    $("setAdminAvatarFile").addEventListener("change", function() {
+      if (this.files && this.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          $("profilePreviewImg").src = e.target.result;
+          $("profilePreviewImg").classList.remove("is-logo");
+        };
+        reader.readAsDataURL(this.files[0]);
+      }
+    });
+
+    $("setAdminAvatarUrl").addEventListener("input", function() {
+      const url = this.value.trim();
+      if (url) {
+        $("profilePreviewImg").src = url;
+        $("profilePreviewImg").classList.remove("is-logo");
+      }
+    });
+
+    // Tombol Hapus Foto Profil (Kembali ke Logo Sekolah)
+    $("removeAvatarBtn").addEventListener("click", () => {
+      if (!currentAdmin) return;
+      currentAdmin.avatar = "";
+      $("setAdminAvatarUrl").value = "";
+      $("setAdminAvatarFile").value = "";
+
+      const adminIdx = data.admins.findIndex(a => a.id === currentAdmin.id);
+      if (adminIdx !== -1) {
+        data.admins[adminIdx].avatar = "";
+      }
+
+      localStorage.setItem("perpus_logged_in", JSON.stringify(currentAdmin));
+      saveData();
+      updateUserUI();
+      toast("Foto profil dihapus, kembali menggunakan logo sekolah.");
+    });
+
+    // Simpan Perubahan Profil Admin & Foto Profil
     $("saveAccountSettings").addEventListener("click", () => {
-      if (currentAdmin) {
-        currentAdmin.name = $("setAdminName").value;
-        currentAdmin.username = $("setAdminUsername").value;
-        if ($("setAdminPassword").value) currentAdmin.password = $("setAdminPassword").value;
+      if (!currentAdmin) return;
+
+      const newName = $("setAdminName").value.trim();
+      const newUsername = $("setAdminUsername").value.trim();
+      const newPassword = $("setAdminPassword").value;
+      const avatarUrlInput = $("setAdminAvatarUrl").value.trim();
+      const avatarFileInput = $("setAdminAvatarFile");
+
+      if (!newName || !newUsername) {
+        return toast("Nama dan username tidak boleh kosong.");
+      }
+
+      if (data.admins.some(x => x.username === newUsername && x.id !== currentAdmin.id)) {
+        return toast("Username sudah digunakan akun lain.");
+      }
+
+      const commitProfileSave = (finalAvatar) => {
+        currentAdmin.name = newName;
+        currentAdmin.username = newUsername;
+        if (newPassword) currentAdmin.password = newPassword;
+        if (finalAvatar !== undefined) {
+          currentAdmin.avatar = finalAvatar;
+        }
+
+        // Sinkronkan ke array data.admins di Firebase agar permanen
+        const idx = data.admins.findIndex(a => a.id === currentAdmin.id);
+        if (idx !== -1) {
+          data.admins[idx] = clone(currentAdmin);
+        }
+
         localStorage.setItem("perpus_logged_in", JSON.stringify(currentAdmin));
         saveData();
-        toast("Akun disimpan.");
+        updateUserUI();
+        renderAdmins();
+        $("setAdminPassword").value = "";
+        toast("Profil dan foto berhasil disimpan!");
+      };
+
+      if (avatarFileInput.files && avatarFileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => commitProfileSave(e.target.result);
+        reader.readAsDataURL(avatarFileInput.files[0]);
+      } else if (avatarUrlInput) {
+        commitProfileSave(avatarUrlInput);
+      } else {
+        commitProfileSave();
       }
     });
 
