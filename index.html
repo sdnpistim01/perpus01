@@ -1238,7 +1238,7 @@
                 <img id="profilePreviewImg" class="is-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_of_the_Ministry_of_Education_and_Culture_of_the_Republic_of_Indonesia.svg/240px-Logo_of_the_Ministry_of_Education_and_Culture_of_the_Republic_of_Indonesia.svg.png" alt="Foto Profil">
               </div>
               <h3 id="profileDisplayName" style="margin:0 0 4px;font-size:18px;">Petugas Perpustakaan</h3>
-              <div style="color:#7b8790;font-size:12px;" id="profileDisplayUser">@petugas</div>
+              <div style="color:#7b8790;font-size:12px;" id="profileDisplayUser">@Petugas</div>
               <div class="role-badge" id="profileDisplayRole">Admin</div>
               <div style="margin-top:18px;padding-top:14px;border-top:1px solid #edf0f2;">
                 <button type="button" class="btn light small" id="removeAvatarBtn" style="width:100%;">Hapus Foto Profil (Gunakan Logo Default)</button>
@@ -1383,7 +1383,6 @@
 
     const DEFAULT_LOGO = "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_of_the_Ministry_of_Education_and_Culture_of_the_Republic_of_Indonesia.svg/240px-Logo_of_the_Ministry_of_Education_and_Culture_of_the_Republic_of_Indonesia.svg.png";
 
-    // Sistem Penomoran Klasifikasi Buku (Standar DDC Perpustakaan Sekolah) + Warna Pembeda
     const CLASSIFICATIONS = [
       { code: "000", label: "000 - Koleksi Umum & Referensi", legacyCategory: "Koleksi Umum", bg: "#e2e8f0", color: "#1e293b", defaultImg: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=400&q=75" },
       { code: "200", label: "200 - Agama & Budi Pekerti", legacyCategory: "Agama", bg: "#dcfce7", color: "#166534", defaultImg: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=400&q=75" },
@@ -1718,7 +1717,7 @@
         { id: 280, title: "Buku Panduan Guru Seni Musik Untuk Sd/Mi Kelas Iv", author: "Kemendikbud / Sekolah", category: "Kesenian & Olahraga", stock: 1, cover: "📖" }
       ],
       loans: [],
-      admins: [{ id: 1, name: "Petugas Perpustakaan", username: "petugas", password: "perpus123", role: "Admin", status: "Aktif", avatar: "" }],
+      admins: [{ id: 1, name: "Petugas Perpustakaan", username: "Petugas", password: "12345", role: "Admin", status: "Aktif", avatar: "" }],
       classifications: [
         { code: "000", label: "000 - Koleksi Umum & Referensi", legacyCategory: "Koleksi Umum", bg: "#e2e8f0", color: "#1e293b", defaultImg: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=400&q=75" },
         { code: "200", label: "200 - Agama & Budi Pekerti", legacyCategory: "Agama", bg: "#dcfce7", color: "#166534", defaultImg: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=400&q=75" },
@@ -1761,7 +1760,6 @@
       const schoolName = (data && data.settings && data.settings.school) ? data.settings.school.replace(/\s*PG /gi, "") : "SDN Pisangan Timur 01";
       const libName = (data && data.settings && data.settings.library) ? data.settings.library : "Perpustakaan";
 
-      // Hanya update elemen logo sekolah, JANGAN timpa avatar profil admin
       ["loginSchoolLogo", "sideSchoolLogo", "heroSchoolLogo"].forEach(id => {
         if ($(id)) $(id).src = logo;
       });
@@ -1792,7 +1790,6 @@
       const hasCustomAvatar = Boolean(currentAdmin.avatar && currentAdmin.avatar.trim() !== "");
       const displayImgSrc = hasCustomAvatar ? currentAdmin.avatar : schoolLogo;
 
-      // Update Topbar Pojok Kanan Atas
       if ($("topAdminName")) $("topAdminName").textContent = currentAdmin.name;
       if ($("topAdminRole")) $("topAdminRole").textContent = (currentAdmin.role || "Admin") + " · " + schoolClean;
       
@@ -1802,7 +1799,6 @@
         topAvatarImg.classList.toggle("is-logo", !hasCustomAvatar);
       }
 
-      // Update Kartu Pratinjau di Halaman Profil
       const previewImg = $("profilePreviewImg");
       if (previewImg) {
         previewImg.src = displayImgSrc;
@@ -1926,7 +1922,7 @@
       populateClassificationUI();
       db.ref("perpus_data").on("value", snapshot => {
         const val = snapshot.val();
-        if (!val || !Array.isArray(val.books) || !Array.isArray(val.admins)) {
+        if (!val || !Array.isArray(val.books) || !Array.isArray(val.admins) || val.admins.length === 0) {
           data = clone(seed);
           saveData();
         } else {
@@ -1935,15 +1931,13 @@
           if (data.settings.school) data.settings.school = data.settings.school.replace(/\s*PG /gi, "");
           if (!data.settings.schoolLogo) data.settings.schoolLogo = DEFAULT_LOGO;
           if (!data.loans) data.loans = [];
-          if (!data.admins.some(a => a.username === "petugas")) data.admins.push(clone(seed.admins[0]));
           enrichBooksData(data.books);
 
-          // Sinkronkan currentAdmin dengan data terbaru dari Firebase agar foto profil tetap terjaga
           if (currentAdmin) {
-            const freshAdmin = data.admins.find(a => a.id === currentAdmin.id);
+            const freshAdmin = data.admins.find(a => a.id === currentAdmin.id) || data.admins.find(a => a.username === currentAdmin.username);
             if (freshAdmin) {
-              currentAdmin = freshAdmin;
-              localStorage.setItem("perpus_logged_in", JSON.stringify(freshAdmin));
+              currentAdmin = clone(freshAdmin);
+              localStorage.setItem("perpus_logged_in", JSON.stringify(currentAdmin));
             }
           }
         }
@@ -2621,7 +2615,7 @@
           const pass = $("fAdminPass").value;
           
           if (!name || !username || (!id && !pass)) return toast("Data admin belum lengkap.");
-          if (data.admins.some(x => x.username === username && (!id || x.id !== id))) return toast("Username sudah digunakan.");
+          if (data.admins.some(x => x.username.toLowerCase() === username.toLowerCase() && (!id || x.id !== id))) return toast("Username sudah digunakan.");
           
           if (id) {
             a.name = name;
@@ -2630,8 +2624,8 @@
             a.status = $("fAdminStatus").value;
             if (pass) a.password = pass;
             if (currentAdmin && currentAdmin.id === id) {
-              currentAdmin = a;
-              localStorage.setItem("perpus_logged_in", JSON.stringify(a));
+              currentAdmin = clone(a);
+              localStorage.setItem("perpus_logged_in", JSON.stringify(currentAdmin));
             }
           } else {
             data.admins.push({
@@ -2664,15 +2658,20 @@
     function doLogin() {
       const u = $("loginUsername").value.trim();
       const p = $("loginPassword").value;
-      const a = data ? data.admins.find(x => x.username === u && x.password === p && x.status === "Aktif") : null;
+      const adminList = (data && Array.isArray(data.admins) && data.admins.length > 0) ? data.admins : seed.admins;
+      const a = adminList.find(x =>
+        (x.username === u || x.username.toLowerCase() === u.toLowerCase()) &&
+        x.password === p &&
+        x.status === "Aktif"
+      );
       
       if (!a) {
         $("loginError").classList.add("show");
         return;
       }
       
-      currentAdmin = a;
-      localStorage.setItem("perpus_logged_in", JSON.stringify(a));
+      currentAdmin = clone(a);
+      localStorage.setItem("perpus_logged_in", JSON.stringify(currentAdmin));
       $("loginError").classList.remove("show");
       $("loginScreen").style.display = "none";
       $("app").classList.add("show");
@@ -2788,7 +2787,6 @@
       }
     });
 
-    // Live Preview Foto Profil Saat Memilih File atau Mengetik URL
     $("setAdminAvatarFile").addEventListener("change", function() {
       if (this.files && this.files[0]) {
         const reader = new FileReader();
@@ -2808,7 +2806,6 @@
       }
     });
 
-    // Tombol Hapus Foto Profil (Kembali ke Logo Sekolah)
     $("removeAvatarBtn").addEventListener("click", () => {
       if (!currentAdmin) return;
       currentAdmin.avatar = "";
@@ -2826,7 +2823,6 @@
       toast("Foto profil dihapus, kembali menggunakan logo sekolah.");
     });
 
-    // Simpan Perubahan Profil Admin & Foto Profil
     $("saveAccountSettings").addEventListener("click", () => {
       if (!currentAdmin) return;
 
@@ -2840,7 +2836,7 @@
         return toast("Nama dan username tidak boleh kosong.");
       }
 
-      if (data.admins.some(x => x.username === newUsername && x.id !== currentAdmin.id)) {
+      if (data.admins.some(x => x.username.toLowerCase() === newUsername.toLowerCase() && x.id !== currentAdmin.id)) {
         return toast("Username sudah digunakan akun lain.");
       }
 
@@ -2852,10 +2848,11 @@
           currentAdmin.avatar = finalAvatar;
         }
 
-        // Sinkronkan ke array data.admins di Firebase agar permanen
         const idx = data.admins.findIndex(a => a.id === currentAdmin.id);
         if (idx !== -1) {
           data.admins[idx] = clone(currentAdmin);
+        } else {
+          data.admins.push(clone(currentAdmin));
         }
 
         localStorage.setItem("perpus_logged_in", JSON.stringify(currentAdmin));
@@ -2880,9 +2877,15 @@
     $("resetDataBtn").addEventListener("click", () => {
       if (confirm("Kembalikan seluruh data ke awal?")) {
         data = clone(seed);
+        if (currentAdmin) {
+          const resetAdmin = data.admins.find(a => a.id === currentAdmin.id) || data.admins[0];
+          currentAdmin = clone(resetAdmin);
+          localStorage.setItem("perpus_logged_in", JSON.stringify(currentAdmin));
+        }
         saveData();
         applyBranding();
-        toast("Data di-reset.");
+        renderAll();
+        toast("Data di-reset ke setelan awal (Petugas / 12345).");
       }
     });
   </script>
