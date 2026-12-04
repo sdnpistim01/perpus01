@@ -929,11 +929,11 @@
       <div class="login-error" id="loginError">Username atau password salah.</div>
       <div class="login-field">
         <label>Username</label>
-        <input id="loginUsername" autocomplete="username" placeholder="Masukkan username">
+        <input id="loginUsername" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Masukkan username">
       </div>
       <div class="login-field">
         <label>Password</label>
-        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Masukkan password">
+        <input id="loginPassword" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Masukkan password">
       </div>
       <button class="btn login-btn" id="loginBtn">Masuk ke Sistem</button>
     </div>
@@ -1395,8 +1395,16 @@
       { code: "700", label: "700 - Kesenian & Olahraga", legacyCategory: "Kesenian & Olahraga", bg: "#fce7f3", color: "#9d174d", defaultImg: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=400&q=75" }
     ];
 
+    function normalizeArray(val) {
+      if (!val) return [];
+      if (Array.isArray(val)) return val.filter(item => item !== null && item !== undefined);
+      if (typeof val === "object") return Object.values(val).filter(item => item !== null && item !== undefined);
+      return [];
+    }
+
     function getActiveClassList() {
-      return (data && Array.isArray(data.classifications) && data.classifications.length > 0) ? data.classifications : CLASSIFICATIONS;
+      const list = normalizeArray(data && data.classifications);
+      return list.length > 0 ? list : CLASSIFICATIONS;
     }
 
     function mapCategoryToClassCode(cat, classCode) {
@@ -1414,14 +1422,14 @@
 
     function generateUniqueBookCode(classCode, indexFallback = 1) {
       const prefix = `BK-${classCode || '370'}`;
-      const existing = (data?.books || []).filter(b => (b.bookCode || "").startsWith(prefix));
+      const existing = normalizeArray(data?.books).filter(b => (b.bookCode || "").startsWith(prefix));
       const num = String(Math.max(existing.length + 1, indexFallback)).padStart(3, '0');
       return `${prefix}-${num}`;
     }
 
     function generateUniqueTrxCode() {
       const dt = getWorldToday().replace(/-/g, '');
-      const count = (data?.loans?.length || 0) + 1;
+      const count = normalizeArray(data?.loans).length + 1;
       return `TRX-${dt}-${String(count).padStart(3, '0')}`;
     }
 
@@ -1883,7 +1891,8 @@
 
           if (!code || !label) return toast("Nomor kode dan label wajib diisi.");
 
-          if (!data.classifications) data.classifications = clone(CLASSIFICATIONS);
+          data.classifications = normalizeArray(data.classifications);
+          if (data.classifications.length === 0) data.classifications = clone(CLASSIFICATIONS);
 
           const idx = data.classifications.findIndex(x => x.code === code);
           if (idx !== -1) {
@@ -1909,8 +1918,7 @@
       const list = getActiveClassList();
       if (list.length <= 1) return toast("Minimal harus ada satu klasifikasi.");
       if (confirm(`Hapus klasifikasi dengan nomor kode ${code}?`)) {
-        if (!data.classifications) data.classifications = clone(CLASSIFICATIONS);
-        data.classifications = data.classifications.filter(x => x.code !== code);
+        data.classifications = list.filter(x => x.code !== code);
         saveData();
         populateClassificationUI();
         toast(`Klasifikasi ${code} berhasil dihapus.`);
@@ -1922,25 +1930,40 @@
       populateClassificationUI();
       db.ref("perpus_data").on("value", snapshot => {
         const val = snapshot.val();
-        if (!val || !Array.isArray(val.books) || !Array.isArray(val.admins) || val.admins.length === 0) {
+        if (!val) {
           data = clone(seed);
           saveData();
         } else {
-          data = val;
-          if (!data.settings) data.settings = clone(seed.settings);
-          if (data.settings.school) data.settings.school = data.settings.school.replace(/\s*PG /gi, "");
-          if (!data.settings.schoolLogo) data.settings.schoolLogo = DEFAULT_LOGO;
-          if (!data.loans) data.loans = [];
-          enrichBooksData(data.books);
+          const booksArr = normalizeArray(val.books);
+          const adminsArr = normalizeArray(val.admins);
+          const loansArr = normalizeArray(val.loans);
+          const classArr = normalizeArray(val.classifications);
 
-          if (currentAdmin) {
-            const freshAdmin = data.admins.find(a => a.id === currentAdmin.id) || data.admins.find(a => a.username === currentAdmin.username);
-            if (freshAdmin) {
-              currentAdmin = clone(freshAdmin);
-              localStorage.setItem("perpus_logged_in", JSON.stringify(currentAdmin));
+          if (booksArr.length === 0 && adminsArr.length === 0) {
+            data = clone(seed);
+            saveData();
+          } else {
+            data = {
+              books: booksArr.length > 0 ? booksArr : clone(seed.books),
+              admins: adminsArr.length > 0 ? adminsArr : clone(seed.admins),
+              loans: loansArr,
+              classifications: classArr.length > 0 ? classArr : clone(seed.classifications),
+              settings: val.settings ? clone(val.settings) : clone(seed.settings)
+            };
+            if (data.settings.school) data.settings.school = data.settings.school.replace(/\s*PG /gi, "");
+            if (!data.settings.schoolLogo) data.settings.schoolLogo = DEFAULT_LOGO;
+            enrichBooksData(data.books);
+
+            if (currentAdmin) {
+              const freshAdmin = data.admins.find(a => a && (a.id === currentAdmin.id || (a.username || "").toLowerCase() === (currentAdmin.username || "").toLowerCase()));
+              if (freshAdmin) {
+                currentAdmin = clone(freshAdmin);
+                localStorage.setItem("perpus_logged_in", JSON.stringify(currentAdmin));
+              }
             }
           }
         }
+        populateClassificationUI();
         applyBranding();
         const appEl = $("app");
         if (appEl && appEl.classList.contains("show")) {
@@ -1950,6 +1973,11 @@
     }
 
     function saveData() {
+      if (!data) return;
+      data.books = normalizeArray(data.books);
+      data.admins = normalizeArray(data.admins);
+      data.loans = normalizeArray(data.loans);
+      data.classifications = normalizeArray(data.classifications);
       db.ref("perpus_data").set(data);
     }
 
@@ -1960,7 +1988,7 @@
     }
 
     function bookById(id) {
-      return data ? data.books.find(b => b.id === Number(id)) : null;
+      return data ? normalizeArray(data.books).find(b => b.id === Number(id)) : null;
     }
 
     function navigate(page) {
@@ -1993,6 +2021,8 @@
 
     function renderHome() {
       if (!data) return;
+      const books = normalizeArray(data.books);
+      const loans = normalizeArray(data.loans);
       
       const heroEl = document.querySelector('.hero');
       if (heroEl) {
@@ -2004,11 +2034,11 @@
       }
 
       $("homeStats").innerHTML = 
-        stat("Total Judul Buku", data.books.length) +
-        stat("Total Stok", data.books.reduce((s, b) => s + Number(b.stock || 0), 0)) +
-        stat("Sedang Dipinjam", data.loans.filter(l => l.status !== "Dikembalikan").length) +
-        stat("Total Peminjam Aktif", data.loans.filter(l => l.status !== "Dikembalikan").length);
-      $("featuredBooks").innerHTML = data.books.slice(0, 4).map(bookCard).join("");
+        stat("Total Judul Buku", books.length) +
+        stat("Total Stok", books.reduce((s, b) => s + Number(b.stock || 0), 0)) +
+        stat("Sedang Dipinjam", loans.filter(l => l.status !== "Dikembalikan").length) +
+        stat("Total Peminjam Aktif", loans.filter(l => l.status !== "Dikembalikan").length);
+      $("featuredBooks").innerHTML = books.slice(0, 4).map(bookCard).join("");
     }
 
     function bookCard(b) {
@@ -2041,11 +2071,12 @@
 
     function renderCatalog() {
       if (!data) return;
+      const books = normalizeArray(data.books);
       const q = $("catalogSearch").value.toLowerCase();
       const cat = $("categoryFilter").value;
       const av = $("availabilityFilter").value;
       
-      const arr = data.books.filter(b => {
+      const arr = books.filter(b => {
         const clsCode = mapCategoryToClassCode(b.category, b.classCode);
         const matchesQuery = (!q || 
           (b.bookCode || "").toLowerCase().includes(q) ||
@@ -2065,11 +2096,12 @@
 
     function renderLoans() {
       if (!data) return;
+      const loans = normalizeArray(data.loans);
       const q = $("loanSearch").value.toLowerCase();
       const st = $("loanStatusFilter").value;
       const worldToday = getWorldToday();
       
-      const arr = data.loans.filter(l => {
+      const arr = loans.filter(l => {
         const b = bookById(l.bookId);
         const matchesQuery = (!q || 
           (l.trxCode || "").toLowerCase().includes(q) ||
@@ -2103,16 +2135,17 @@
       
       $("loanCount").textContent = arr.length + " transaksi";
       $("loanStats").innerHTML = 
-        stat("Dipinjam Hari Ini / Aktif", data.loans.filter(l => l.status !== "Dikembalikan").length) +
-        stat("Terlambat", data.loans.filter(l => l.status === "Terlambat").length) +
-        stat("Dikembalikan", data.loans.filter(l => l.status === "Dikembalikan").length) +
-        stat("Total Tercatat", data.loans.length);
+        stat("Dipinjam Hari Ini / Aktif", loans.filter(l => l.status !== "Dikembalikan").length) +
+        stat("Terlambat", loans.filter(l => l.status === "Terlambat").length) +
+        stat("Dikembalikan", loans.filter(l => l.status === "Dikembalikan").length) +
+        stat("Total Tercatat", loans.length);
     }
 
     function renderMembers() {
       if (!data) return;
+      const loans = normalizeArray(data.loans);
       const q = $("memberSearch").value.toLowerCase();
-      const activeLoans = data.loans.filter(l => l.status !== "Dikembalikan");
+      const activeLoans = loans.filter(l => l.status !== "Dikembalikan");
       const filtered = activeLoans.filter(l => {
         const b = bookById(l.bookId);
         return (l.trxCode || "").toLowerCase().includes(q) ||
@@ -2143,13 +2176,14 @@
 
     function renderReports() {
       if (!data) return;
+      const loans = normalizeArray(data.loans);
       if (!$("reportDateFilter").value) {
         $("reportDateFilter").value = getWorldToday();
       }
       const selectedDate = $("reportDateFilter").value;
       const q = ($("reportSearch")?.value || "").toLowerCase();
       
-      const dateLoans = data.loans.filter(l => l.borrow === selectedDate);
+      const dateLoans = loans.filter(l => l.borrow === selectedDate);
       const filteredLoans = dateLoans.filter(l => {
         const b = bookById(l.bookId);
         return (!q || 
@@ -2159,12 +2193,12 @@
           (b?.bookCode || "").toLowerCase().includes(q)
         );
       });
-      const activeStillBorrowed = data.loans.filter(l => l.status !== "Dikembalikan");
+      const activeStillBorrowed = loans.filter(l => l.status !== "Dikembalikan");
       
       $("reportStats").innerHTML = 
         stat(`Jumlah Peminjaman (${selectedDate})`, filteredLoans.length) +
         stat(`Buku Masih Dipinjam (Belum Kembali)`, activeStillBorrowed.length) +
-        stat(`Total Seluruh Riwayat Peminjaman`, data.loans.length);
+        stat(`Total Seluruh Riwayat Peminjaman`, loans.length);
 
       $("reportPreviewCount").textContent = filteredLoans.length + " transaksi";
       $("reportPreviewRows").innerHTML = filteredLoans.length ? filteredLoans.map(l => {
@@ -2210,8 +2244,9 @@
     }
 
     function exportBooksExcel() {
-      if (!data || !data.books.length) return toast("Katalog buku kosong.");
-      const rows = data.books.map((b, idx) => {
+      const books = normalizeArray(data && data.books);
+      if (!books.length) return toast("Katalog buku kosong.");
+      const rows = books.map((b, idx) => {
         const cls = getClassMeta(b.classCode, b.category);
         return {
           "No": idx + 1,
@@ -2234,11 +2269,13 @@
 
     function renderAdmins() {
       if (!data) return;
-      $("adminRows").innerHTML = data.admins.map(a => `<tr>
-        <td>${a.name}</td>
-        <td>${a.username}</td>
-        <td>${a.role}</td>
-        <td>${a.status}</td>
+      const admins = normalizeArray(data.admins);
+      if (!$("adminRows")) return;
+      $("adminRows").innerHTML = admins.map(a => `<tr>
+        <td>${a.name || "-"}</td>
+        <td>${a.username || "-"}</td>
+        <td>${a.role || "Admin"}</td>
+        <td>${a.status || "Aktif"}</td>
         <td>
           <button class="table-btn" onclick="editAdmin(${a.id})">Ubah</button>
           <button class="table-btn" onclick="deleteAdmin(${a.id})">Hapus</button>
@@ -2353,6 +2390,7 @@
           if (!title || !author || stock < 0) return toast("Data buku belum benar.");
 
           const finishSave = (finalCover) => {
+            data.books = normalizeArray(data.books);
             if (id) {
               Object.assign(b, {
                 title, author, publisher, year,
@@ -2369,6 +2407,8 @@
             }
             saveData();
             closeModal();
+            renderCatalog();
+            renderHome();
             toast(id ? "Data buku berhasil diubah." : "Buku berhasil ditambahkan.");
           };
 
@@ -2392,21 +2432,26 @@
     }
 
     function deleteBook(id) {
-      if (data.loans.some(l => l.bookId === id && l.status !== "Dikembalikan")) return toast("Buku masih dipinjam, tidak dapat dihapus.");
+      const loans = normalizeArray(data.loans);
+      if (loans.some(l => l.bookId === id && l.status !== "Dikembalikan")) return toast("Buku masih dipinjam, tidak dapat dihapus.");
       if (confirm("Hapus buku ini?")) {
-        data.books = data.books.filter(b => b.id !== id);
+        data.books = normalizeArray(data.books).filter(b => b.id !== id);
         saveData();
+        renderCatalog();
+        renderHome();
         toast("Buku berhasil dihapus.");
       }
     }
 
     function openLoanForm(id = null) {
       const worldToday = getWorldToday();
-      const l = id ? data.loans.find(x => x.id === id) : {
+      const loans = normalizeArray(data.loans);
+      const books = normalizeArray(data.books);
+      const l = id ? loans.find(x => x.id === id) : {
         trxCode: generateUniqueTrxCode(),
         student: "",
         kelas: "5A",
-        bookId: data.books[0]?.id || "",
+        bookId: books[0]?.id || "",
         borrow: worldToday,
         due: worldToday,
         status: "Dipinjam"
@@ -2452,6 +2497,7 @@
           </div>
         </div>`,
         () => {
+          data.loans = normalizeArray(data.loans);
           const trxCode = $("fTrxCode").value.trim() || generateUniqueTrxCode();
           const student = $("fStudent").value.trim();
           const kelas = $("fClass").value;
@@ -2484,6 +2530,9 @@
           
           saveData();
           closeModal();
+          renderLoans();
+          renderMembers();
+          renderHome();
           toast(id ? "Data peminjam/transaksi diubah." : "Peminjaman dicatat.");
         }
       );
@@ -2497,7 +2546,7 @@
 
         function renderDropdown(filterText) {
           const q = filterText.toLowerCase();
-          const filtered = data.books.filter(b => 
+          const filtered = normalizeArray(data.books).filter(b => 
             (b.bookCode || "").toLowerCase().includes(q) ||
             b.title.toLowerCase().includes(q) || 
             b.author.toLowerCase().includes(q)
@@ -2545,7 +2594,7 @@
           if (e.key === "Enter") {
             e.preventDefault();
             const q = searchInput.value.toLowerCase();
-            const found = data.books.find(b => (b.bookCode || "").toLowerCase().includes(q) || b.title.toLowerCase().includes(q));
+            const found = normalizeArray(data.books).find(b => (b.bookCode || "").toLowerCase().includes(q) || b.title.toLowerCase().includes(q));
             if (found) {
               searchInput.value = `[${found.bookCode}] ${found.title}`;
               hiddenId.value = found.id;
@@ -2563,17 +2612,22 @@
     }
 
     function returnLoan(id) {
+      data.loans = normalizeArray(data.loans);
       const l = data.loans.find(x => x.id === id);
       if (!l) return;
       const b = bookById(l.bookId);
       if (l.status !== "Dikembalikan" && b) b.stock++;
       l.status = "Dikembalikan";
       saveData();
+      renderLoans();
+      renderMembers();
+      renderHome();
       toast("Buku berhasil dikembalikan dan data peminjam diperbarui.");
     }
 
     function deleteLoan(id) {
       if (confirm("Hapus data peminjam/transaksi ini?")) {
+        data.loans = normalizeArray(data.loans);
         const l = data.loans.find(x => x.id === id);
         if (l && l.status !== "Dikembalikan") {
           const b = bookById(l.bookId);
@@ -2581,18 +2635,22 @@
         }
         data.loans = data.loans.filter(x => x.id !== id);
         saveData();
+        renderLoans();
+        renderMembers();
+        renderHome();
         toast("Data peminjam dihapus.");
       }
     }
 
     function openAdminForm(id = null) {
+      data.admins = normalizeArray(data.admins);
       const a = id ? data.admins.find(x => x.id === id) : { name: "", username: "", password: "", role: "Petugas", status: "Aktif", avatar: "" };
       
       openModal(
         id ? "Ubah Admin" : "Tambah Admin",
         `<div class="field-grid">
-          <div class="field full"><label>Nama</label><input id="fAdminName" value="${a.name}"></div>
-          <div class="field"><label>Username</label><input id="fAdminUser" value="${a.username}"></div>
+          <div class="field full"><label>Nama</label><input id="fAdminName" value="${a.name || ""}"></div>
+          <div class="field"><label>Username</label><input id="fAdminUser" value="${a.username || ""}"></div>
           <div class="field"><label>Password ${id ? "(kosong = tetap)" : "baru"}</label><input id="fAdminPass" type="password"></div>
           <div class="field">
             <label>Peran</label>
@@ -2604,7 +2662,7 @@
           <div class="field">
             <label>Status</label>
             <select id="fAdminStatus">
-              <option ${a.status === "Aktif" ? "selected" : ""}>Aktif</option>
+              <option ${(a.status || "Aktif") === "Aktif" ? "selected" : ""}>Aktif</option>
               <option ${a.status === "Nonaktif" ? "selected" : ""}>Nonaktif</option>
             </select>
           </div>
@@ -2612,10 +2670,10 @@
         () => {
           const name = $("fAdminName").value.trim();
           const username = $("fAdminUser").value.trim();
-          const pass = $("fAdminPass").value;
+          const pass = $("fAdminPass").value.trim();
           
           if (!name || !username || (!id && !pass)) return toast("Data admin belum lengkap.");
-          if (data.admins.some(x => x.username.toLowerCase() === username.toLowerCase() && (!id || x.id !== id))) return toast("Username sudah digunakan.");
+          if (data.admins.some(x => (x.username || "").toLowerCase() === username.toLowerCase() && (!id || x.id !== id))) return toast("Username sudah digunakan.");
           
           if (id) {
             a.name = name;
@@ -2626,16 +2684,23 @@
             if (currentAdmin && currentAdmin.id === id) {
               currentAdmin = clone(a);
               localStorage.setItem("perpus_logged_in", JSON.stringify(currentAdmin));
+              updateUserUI();
             }
           } else {
             data.admins.push({
-              id: Math.max(0, ...data.admins.map(x => x.id)) + 1,
-              name, username, password: pass, role: $("fAdminRole").value, status: $("fAdminStatus").value, avatar: ""
+              id: Math.max(0, ...data.admins.map(x => Number(x.id) || 0)) + 1,
+              name,
+              username,
+              password: pass,
+              role: $("fAdminRole").value,
+              status: $("fAdminStatus").value,
+              avatar: ""
             });
           }
           
           saveData();
           closeModal();
+          renderAdmins();
           toast(id ? "Admin diubah." : "Admin ditambahkan.");
         }
       );
@@ -2646,23 +2711,27 @@
     }
 
     function deleteAdmin(id) {
-      if (data.admins.length <= 1) return toast("Minimal harus ada satu admin.");
+      const admins = normalizeArray(data.admins);
+      if (admins.length <= 1) return toast("Minimal harus ada satu admin.");
       if (currentAdmin && currentAdmin.id === id) return toast("Akun yang sedang digunakan tidak dapat dihapus.");
       if (confirm("Hapus admin ini?")) {
-        data.admins = data.admins.filter(a => a.id !== id);
+        data.admins = admins.filter(a => a.id !== id);
         saveData();
+        renderAdmins();
         toast("Admin dihapus.");
       }
     }
 
     function doLogin() {
       const u = $("loginUsername").value.trim();
-      const p = $("loginPassword").value;
-      const adminList = (data && Array.isArray(data.admins) && data.admins.length > 0) ? data.admins : seed.admins;
-      const a = adminList.find(x =>
-        (x.username === u || x.username.toLowerCase() === u.toLowerCase()) &&
-        x.password === p &&
-        x.status === "Aktif"
+      const p = $("loginPassword").value.trim();
+      const adminList = normalizeArray(data && data.admins);
+      const pool = adminList.length > 0 ? adminList : seed.admins;
+      const a = pool.find(x =>
+        x &&
+        String(x.username || "").trim().toLowerCase() === u.toLowerCase() &&
+        String(x.password || "").trim() === p &&
+        (x.status || "Aktif") === "Aktif"
       );
       
       if (!a) {
@@ -2730,11 +2799,11 @@
     $("reportSearch").addEventListener("input", renderReports);
     $("exportDailyExcelBtn").addEventListener("click", () => {
       const dt = $("reportDateFilter").value || getWorldToday();
-      const filtered = data.loans.filter(l => l.borrow === dt);
+      const filtered = normalizeArray(data.loans).filter(l => l.borrow === dt);
       exportLoansExcel(filtered, `Laporan_Perpustakaan_${dt}.xlsx`);
     });
     $("exportAllLoansExcelBtn").addEventListener("click", () => {
-      exportLoansExcel(data.loans, `Laporan_Keseluruhan_Perpustakaan_${getWorldToday()}.xlsx`);
+      exportLoansExcel(normalizeArray(data.loans), `Laporan_Keseluruhan_Perpustakaan_${getWorldToday()}.xlsx`);
     });
     $("exportBooksExcelBtn").addEventListener("click", exportBooksExcel);
 
@@ -2808,6 +2877,7 @@
 
     $("removeAvatarBtn").addEventListener("click", () => {
       if (!currentAdmin) return;
+      data.admins = normalizeArray(data.admins);
       currentAdmin.avatar = "";
       $("setAdminAvatarUrl").value = "";
       $("setAdminAvatarFile").value = "";
@@ -2825,10 +2895,11 @@
 
     $("saveAccountSettings").addEventListener("click", () => {
       if (!currentAdmin) return;
+      data.admins = normalizeArray(data.admins);
 
       const newName = $("setAdminName").value.trim();
       const newUsername = $("setAdminUsername").value.trim();
-      const newPassword = $("setAdminPassword").value;
+      const newPassword = $("setAdminPassword").value.trim();
       const avatarUrlInput = $("setAdminAvatarUrl").value.trim();
       const avatarFileInput = $("setAdminAvatarFile");
 
@@ -2836,7 +2907,7 @@
         return toast("Nama dan username tidak boleh kosong.");
       }
 
-      if (data.admins.some(x => x.username.toLowerCase() === newUsername.toLowerCase() && x.id !== currentAdmin.id)) {
+      if (data.admins.some(x => (x.username || "").toLowerCase() === newUsername.toLowerCase() && x.id !== currentAdmin.id)) {
         return toast("Username sudah digunakan akun lain.");
       }
 
